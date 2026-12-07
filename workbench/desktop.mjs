@@ -14,7 +14,8 @@ async function probe(url,identity){
     const result=await response.json();
     return result?.app==='yeaher-operations-workspace' && result.identity===identity?'ready':'occupied';
   }catch(err){
-    return err.cause?.code==='ECONNREFUSED'?'absent':'occupied';
+    if(response)return 'occupied';
+    return err.cause?.code==='ECONNREFUSED'?'absent':'unreachable';
   }finally{if(response&&!response.bodyUsed)await response.body?.cancel()}
 }
 
@@ -29,9 +30,9 @@ async function launch(){
   do{
     const status=await probe(url,identity);
     if(status==='ready')return 0;
-    if(status==='occupied')return 3;
+    if(child?.exitCode===5)return 5;
+    if(status==='occupied'||(!child&&status==='unreachable'))return 3;
     if(status==='absent'){
-      if(child?.exitCode===5)return 5;
       if(failed || (child && child.exitCode!==null))return 4;
       if(!child){
         child=spawn(process.execPath,[join(project,'workbench','server.mjs')],{

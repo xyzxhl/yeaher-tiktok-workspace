@@ -1,4 +1,5 @@
 import {existsSync, readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {homedir} from 'node:os';
 import {join, resolve} from 'node:path';
 
@@ -24,5 +25,8 @@ export function runtime(project, env=process.env){
   const root=stable?resolve(env.YEAHER_DATA_DIR||stableRoot):devRoot;
   if(stable&&(root===devRoot||existsSync(join(root,'.yeaher-development'))))throw Error('正式版不能使用开发数据目录');
   if(!stable&&existsSync(join(root,'live.sqlite')))throw Error('开发数据目录包含运营数据库，请检查目录');
-  return {channel:stable?'stable':'development',version,stable,port,root};
+  const channel=stable?'stable':'development';
+  const directory=process.platform==='win32'?root.toLowerCase():root;
+  const identity=createHash('sha256').update(JSON.stringify([channel,version,directory])).digest('hex');
+  return {channel,version,stable,port,root,identity};
 }

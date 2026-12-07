@@ -10,9 +10,17 @@
 ### 同事首次安装
 
 1. 在 Windows 上检查 `node --version`。缺少 Node.js 时从 [Node.js 官网](https://nodejs.org/) 安装 24 或更高受支持版本，重新打开 PowerShell。默认的独立授权窗口使用 Chrome。正式包直接解压运行，无须 Git、npm 依赖或 Cloudflare CLI。
-2. 从同一条正式 Release 下载 ZIP 和同名的 `.zip.sha256`。在 PowerShell 中运行 `Get-FileHash .\Yeaher-Workspace-vX.Y.Z.zip -Algorithm SHA256`（替换实际版本号），将结果与校验文件第一列逐字比对。解压到独立版本目录，在含有 `package.json` 的目录运行 `node workbench/server.mjs`，打开 [正式工作台](http://127.0.0.1:3000/)。页脚显示「正式版」及版本号。TikTok 已获批的本机授权回调使用这个地址和端口。
+2. 从同一条正式 Release 下载 ZIP 和同名的 `.zip.sha256`。在 PowerShell 中运行 `Get-FileHash .\Yeaher-Workspace-vX.Y.Z.zip -Algorithm SHA256`（替换实际版本号），将结果与校验文件第一列逐字比对。解压到独立版本目录，双击 `Start-Yeaher.wsf`。服务在后台启动，默认浏览器会打开[正式工作台](http://127.0.0.1:3000/)，页脚显示「正式版」及版本号。TikTok 已获批的本机授权回调使用这个地址和端口。
 3. 由运营本人通过私密渠道向维护者领取 **TikTok 应用密钥** 和 **素材托管连接密钥**，亲自在「真实运营 → 应用设置」填写。第二项对应素材网关的连接凭据，运营无需登录 Cloudflare 后台。把安装说明交给协助安装的 agent 即可，密钥仅输入本机工作台。
 4. 到「TikTok 账号」授权自己的账号。到点发布、自动采集和 R2 清理都需要这台电脑清醒、联网，且服务进程在运行。可以关闭网页。
+
+### 日常启动与停止
+
+双击 `Start-Yeaher.wsf` 后，工作台只保留一个后台 Node.js 服务，无需保持终端窗口打开。关闭浏览器后，排期和采集继续运行。再双击会复用同版本、同一数据目录的服务。电脑重启或退出 Windows 登录后，下次使用时重新双击即可。
+
+只需启动后台时，可在安装目录运行 `wscript.exe .\Start-Yeaher.wsf /background`。可为同一个 WSF 文件创建桌面快捷方式。若启动提示端口冲突，请先确认已有服务的版本和数据目录。遇到脚本运行限制或需查看启动错误时，可在安装目录运行 `node workbench/server.mjs`，该诊断方式会使用终端。
+
+升级前先查看任务管理，避开发帖正在提交的时段。v0.1.0 在原启动终端按 Ctrl+C 停止。新版后台服务可在 Windows 任务管理器「详细信息」启用「命令行」列，核对命令行内的完整安装目录与 `workbench\server.mjs`，只结束这一个 `node.exe`。备份数据后再打开新版。
 
 ### 维护者日常测试
 

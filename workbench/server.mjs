@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import {DatabaseSync} from 'node:sqlite';
 import {open, mkdir, readFile, rename, rm, stat, writeFile} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -17,10 +18,28 @@ import {hostedUrl,maxVideoBytes,r2Media} from './r2-media.mjs';
 import {runtime} from './runtime.mjs';
 
 const here=fileURLToPath(new URL('.',import.meta.url));
-const {channel,version,stable,port,root}=runtime(resolve(here,'..'));
+const {channel,version,stable,port,root,identity}=runtime(resolve(here,'..'));
 const host='127.0.0.1:'+port,origin='http://'+host;
+// Reserve the port before touching the databases or recovering in-flight tasks.
+function warmingUp(req,res){res.writeHead(503,{'Retry-After':'1','X-Yeaher-Starting':'1'});res.end()}
+const server=createServer(warmingUp);
+await new Promise((ready,reject)=>{
+  server.once('error',reject);
+  server.listen({port,host:'127.0.0.1',exclusive:true},()=>{server.off('error',reject);ready()});
+});
 const mediaDir=join(root,'media');
 await mkdir(mediaDir,{recursive:true});
+if(stable){
+  // A second port must not start another scheduler against the same operational data.
+  // SQLite releases this filesystem lock even if Windows terminates the process.
+  const lock=new DatabaseSync(join(root,'.instance.sqlite'));
+  try{lock.exec('BEGIN EXCLUSIVE')}
+  catch(err){
+    if(err.errcode!==5)throw err;
+    console.error('另一个工作台正在使用这个数据目录。');process.exit(5);
+  }
+  process.once('exit',()=>lock.close());
+}
 if(!stable)await writeFile(join(root,'.yeaher-development'),'development\n');
 const live=stable?openStore(join(root,'live.sqlite'),'live'):null,demo=openStore(join(root,'demo.sqlite'),'demo');
 const spaces={live,demo};
@@ -124,10 +143,12 @@ async function fileResponse(req,res,path,type){
 const staticFiles={'/app.js':['app.js','text/javascript'],'/style.css':['style.css','text/css'],'/callback.js':['callback.js','text/javascript']};
 for(const file of ['common.js','forms.js','publish.js'])staticFiles['/'+file]=[file,'text/javascript'];
 staticFiles['/schedule-utils.js']=['../schedule.mjs','text/javascript'];
-const server=createServer(async(req,res)=>{
+server.off('request',warmingUp);
+server.on('request',async(req,res)=>{
   if(req.headers.host!==host)return json(res,{error:'本地地址无效'},403);
   try{
     const url=new URL(req.url,origin),path=url.pathname;
+    if(req.method==='GET'&&path==='/api/health')return json(res,{app:'yeaher-operations-workspace',identity});
     if(!stable&&(path.startsWith('/api/live/')||path===callbackPath))return json(res,{error:'开发版仅支持演练空间'},403);
     if(req.method==='GET'&&path==='/'){
       const page=await readFile(join(here,'public','index.html'),'utf8');
@@ -227,7 +248,7 @@ const server=createServer(async(req,res)=>{
     return json(res,{error:'操作不存在'},404);
   }catch(e){if(!res.headersSent)json(res,{error:e.code?.startsWith('SQLITE')||e.code==='ERR_SQLITE_ERROR'?'数据冲突，请刷新后重试':(e.message||'请求失败')},400);else res.end()}
 });
-server.listen(port,'127.0.0.1',()=>{
+function startWorkers(){
   for(const e of Object.values(engines))e.recover();
   console.log('Yeaher '+(stable?'正式版':'开发演练版')+' v'+version+' '+origin);
   const tick=()=>{for(const e of Object.values(engines))e.tick().catch(()=>console.error('任务处理暂时失败，将在下一轮继续'))};
@@ -236,5 +257,6 @@ server.listen(port,'127.0.0.1',()=>{
   setInterval(()=>historySync.tick().catch(()=>console.error('历史视频导入暂时失败')),2000).unref();
   const collect=()=>liveMetrics.tick().catch(()=>console.error('指标采集暂时失败，将于稍后重试'));
   collect();setInterval(collect,2000).unref();
-});
+}
+startWorkers();
 

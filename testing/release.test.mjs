@@ -32,7 +32,7 @@ test('发行白名单、版本校验、开发与正式进程和数据隔离',asy
   const dir=await mkdtemp(join(tmpdir(),'yeaher-distribution-'));
   try{
     const {archive,repo,release,version}=await releaseFixture(dir);
-    assert.deepEqual((await readdir(release)).sort(),['README.md','package.json','testing','workbench']);
+    assert.deepEqual((await readdir(release)).sort(),['README.md','Start-Yeaher.wsf','package.json','testing','workbench']);
     assert.deepEqual(await readdir(join(release,'testing')),['tiktok-black-upload-test.mp4']);
     assert.deepEqual(Object.keys(JSON.parse(await readFile(join(release,'package.json'))).scripts),['start']);
     const hash=createHash('sha256').update(await readFile(archive)).digest('hex');

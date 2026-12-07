@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<job id="Yeaher">
+<script language="JScript"><![CDATA[
+var shell = new ActiveXObject("WScript.Shell");
+var files = new ActiveXObject("Scripting.FileSystemObject");
+shell.CurrentDirectory = files.GetParentFolderName(WScript.ScriptFullName);
+var status;
+try {
+    status = shell.Run('node.exe "workbench\\desktop.mjs"', 0, true);
+} catch (err) {
+    status = 2;
+}
+if (status !== 0) {
+    var messages = {
+        2: "请安装 Node.js 24 或更高受支持版本，再重新打开工作台。",
+        3: "工作台端口已被占用。请检查是否还开着旧版本、其他数据目录的工作台或其他程序。",
+        5: "已有工作台正在使用这份运营数据。请先关闭原服务，再从新端口启动。"
+    };
+    WScript.Echo(messages[status] || "工作台未能启动。请确认已完整解压正式包、已安装 Node.js 24 或更高受支持版本。可按 README 的诊断步骤查看原因。");
+    WScript.Quit(status);
+}
+if (!WScript.Arguments.Named.Exists("background")) {
+    var port = shell.Environment("PROCESS").Item("PORT") || "3000";
+    new ActiveXObject("Shell.Application").ShellExecute("http://127.0.0.1:" + Number(port) + "/");
+}
+]]></script>
+</job>

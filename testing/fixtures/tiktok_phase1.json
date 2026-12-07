@@ -1,0 +1,763 @@
+{
+  "schema_version": 2,
+  "environment": "synthetic",
+  "project": "QA-MATRIX",
+  "timezone": "America/New_York",
+  "as_of": "2026-12-02T17:00:00Z",
+  "accounts": [
+    {
+      "id": "A",
+      "open_id": "fixture-a",
+      "handle": "qa_alpha",
+      "active": true,
+      "daily_cap": 1
+    },
+    {
+      "id": "B",
+      "open_id": "fixture-b",
+      "handle": "qa_beta",
+      "active": true,
+      "daily_cap": 1
+    },
+    {
+      "id": "C",
+      "open_id": "fixture-c",
+      "handle": "qa_paused",
+      "active": false,
+      "daily_cap": 1
+    }
+  ],
+  "deliveries": [
+    {
+      "content": "C101",
+      "version": 1,
+      "review": "approved"
+    },
+    {
+      "content": "C102",
+      "version": 1,
+      "review": "returned"
+    },
+    {
+      "content": "C102",
+      "version": 2,
+      "review": "approved"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "account": "A",
+      "content": "C101",
+      "version": 1,
+      "planned": "2026-11-30T15:00:00Z",
+      "actual": "2026-11-30T15:03:00Z",
+      "video_id": "9000000000000000001",
+      "status": "published"
+    },
+    {
+      "id": "T2",
+      "account": "B",
+      "content": "C102",
+      "version": 2,
+      "planned": "2026-11-30T15:00:00Z",
+      "actual": "2026-11-30T15:01:00Z",
+      "video_id": "9000000000000000002",
+      "status": "published"
+    },
+    {
+      "id": "T3",
+      "account": "A",
+      "content": "C102",
+      "version": 2,
+      "planned": "2026-12-01T15:00:00Z",
+      "status": "scheduled"
+    }
+  ],
+  "snapshots": [
+    {
+      "video_id": "9000000000000000001",
+      "observed_at": "2026-12-01T16:00:00Z",
+      "view_count": 80,
+      "like_count": 7,
+      "comment_count": 1,
+      "share_count": 0
+    },
+    {
+      "video_id": "9000000000000000001",
+      "observed_at": "2026-12-02T16:00:00Z",
+      "view_count": 100,
+      "like_count": 8,
+      "comment_count": 1,
+      "share_count": 1
+    },
+    {
+      "video_id": "9000000000000000002",
+      "observed_at": "2026-12-02T16:00:00Z",
+      "view_count": 200,
+      "like_count": 5,
+      "comment_count": 3,
+      "share_count": 2
+    }
+  ],
+  "expected": {
+    "planned": 3,
+    "published": 2,
+    "overdue": 1,
+    "completion_pct": 66.7,
+    "views": 300,
+    "likes": 13,
+    "comments": 4,
+    "shares": 3,
+    "engagement_pct": 6.67
+  },
+  "cases": [
+    {
+      "id": "H01",
+      "input": "交付批次 B1 第1、2行有文件，第3行无链接；重放 B1",
+      "expected": "分配两个平台内容编号，返回坏行，重放得到原编号",
+      "payload": {
+        "batch": "B1",
+        "rows": [
+          {
+            "row": 1,
+            "file": "sim://clips/01.mp4"
+          },
+          {
+            "row": 2,
+            "file": "sim://clips/02.mp4"
+          },
+          {
+            "row": 3,
+            "file": null
+          }
+        ],
+        "replay_batch": "B1"
+      }
+    },
+    {
+      "id": "H02",
+      "input": "C102 V1 标记待补件，V2 确认可排期",
+      "expected": "排期候选仅显示 V2，V1 的字幕问题保留",
+      "payload": {
+        "content": "C102",
+        "versions": [
+          {
+            "v": 1,
+            "review": "returned",
+            "reason": "字幕错误"
+          },
+          {
+            "v": 2,
+            "review": "approved"
+          }
+        ]
+      }
+    },
+    {
+      "id": "H03",
+      "input": "给 T1 提交 C101 V2；另给 C101 V1 同键不同文件",
+      "expected": "T1 仍引用 V1；重复键不同文件冲突",
+      "payload": {
+        "key": [
+          "B1",
+          1
+        ],
+        "file_hashes": [
+          "fixturehash-A",
+          "fixturehash-A",
+          "fixturehash-B"
+        ],
+        "task_version": 1,
+        "new_version": 2
+      }
+    },
+    {
+      "id": "H04",
+      "input": "B1 三条交付链接有一条返回 410，修正失败行后重试",
+      "expected": "成功行返回原内容编号，修正行新增一条可预览的记录",
+      "payload": {
+        "batch": "B1",
+        "first_status": [
+          200,
+          200,
+          410
+        ],
+        "retry_rows": [
+          3
+        ],
+        "retry_status": [
+          200
+        ],
+        "expected_content_count": 3
+      }
+    },
+    {
+      "id": "A01",
+      "input": "首次直接进入工作台，先后按用户名、大小写变体和主页地址添加同一 TikTok 账号",
+      "expected": "同一工作台只建一条 TikTok 档案，连接账号时发起授权",
+      "payload": {
+        "handles": [
+          "@qa_alpha",
+          "QA_ALPHA",
+          "https://www.tiktok.com/@qa_alpha"
+        ]
+      }
+    },
+    {
+      "id": "A02",
+      "input": "A 三个槽位仅前两天有任务",
+      "expected": "日历第 3 天缺 1 个",
+      "payload": {
+        "available_days": [
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02"
+        ],
+        "occupied_days": [
+          "2026-11-30",
+          "2026-12-01"
+        ]
+      }
+    },
+    {
+      "id": "A03",
+      "input": "A 已排任务；修改窗口并暂停",
+      "expected": "已排任务保留并暂停出站；已出站可继续查回执",
+      "payload": {
+        "task": "T3",
+        "old_window": "10:00",
+        "new_window": "20:00",
+        "account_active": false
+      }
+    },
+    {
+      "id": "A04",
+      "input": "测试账号 A 的授权失效；分别回放 B 的错误授权和 A 的重新授权",
+      "expected": "拒绝绑定 B；恢复 A 后保留 T1、T3 和原帖关联",
+      "payload": {
+        "account": "A",
+        "bound_open_id": "fixture-a",
+        "callback_open_ids": [
+          "fixture-b",
+          "fixture-a"
+        ],
+        "expected_bindings": [
+          "reject",
+          "restore"
+        ],
+        "preserved_tasks": [
+          "T1",
+          "T3"
+        ]
+      }
+    },
+    {
+      "id": "S01",
+      "input": "四行成片名含一个、一个、零个和两个账号标记。A、B 都已启用。",
+      "expected": "预填 A、B 各一行，第三、四行待核对。移除待核对行并确认，生成一个批次和两条任务。",
+      "payload": {
+        "start": "2026-11-30",
+        "rows": [
+          [
+            "@qa_alpha__开箱.mp4",
+            "A"
+          ],
+          [
+            "@QA_BETA__教程.mp4",
+            "B"
+          ],
+          [
+            "新品.mp4",
+            null
+          ],
+          [
+            "@qa_alpha__@qa_beta__新品.mp4",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S02",
+      "input": "同一人从两个标签页提不同批次抢同一账号同一时段，再重放成功批次",
+      "expected": "一个成功一个冲突；重放返回原批次",
+      "payload": {
+        "attempts": [
+          [
+            "B10",
+            "A",
+            "2026-11-30T15:00Z"
+          ],
+          [
+            "B11",
+            "A",
+            "2026-11-30T15:00Z"
+          ],
+          [
+            "B10",
+            "A",
+            "2026-11-30T15:00Z"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "S03",
+      "input": "A 当日已有时段；纽约 2026-03-08 02:30 和 2026-11-01 01:30",
+      "expected": "满额顺延；跳时无效；重复时刻需指定偏移",
+      "payload": {
+        "cap": 1,
+        "occupied": 1,
+        "zone": "America/New_York",
+        "local_times": [
+          "2026-03-08T02:30",
+          "2026-11-01T01:30"
+        ]
+      }
+    },
+    {
+      "id": "S04",
+      "input": "T3 替换成同编号已确认可用的 V3 后取消",
+      "expected": "记录两版，释放内部占位，任务可追溯",
+      "payload": {
+        "task": "T3",
+        "status": "scheduled",
+        "actions": [
+          "replace-version:3",
+          "cancel"
+        ]
+      }
+    },
+    {
+      "id": "R01",
+      "input": "已提交 T2，仅收到远端受理号，尚无最终帖子 ID",
+      "expected": "显示平台处理中；核实账号与最终帖子 ID 后才计已发布",
+      "payload": {
+        "task": "T2",
+        "events": [
+          "accepted",
+          "processing",
+          "completed-with-final-id",
+          "completed-with-final-id"
+        ]
+      }
+    },
+    {
+      "id": "R02",
+      "input": "B 的受理号或帖子被用于 A，或同一帖子被两个有效任务认领",
+      "expected": "拒绝跨账号、跨任务绑定，不按昵称或时间猜测",
+      "payload": {
+        "attempt": "X1",
+        "account": "B",
+        "video_id": "9000000000000000001"
+      }
+    },
+    {
+      "id": "R03",
+      "input": "发帖请求超时且无受理号；重复执行同一任务",
+      "expected": "冻结新建发布尝试；同一轮不重发，取得权威结果后恢复",
+      "payload": {
+        "task": "T1",
+        "responses": [
+          "network-timeout-after-send",
+          "outcome-unknown",
+          "confirmed-by-provider"
+        ]
+      }
+    },
+    {
+      "id": "R04",
+      "input": "成功事件重放，随后旧的处理中事件迟到",
+      "expected": "只计一条回执，不回退状态；保留审计轨迹",
+      "payload": {
+        "task": "T1",
+        "responses": [
+          "completed",
+          "completed",
+          "processing"
+        ]
+      }
+    },
+    {
+      "id": "D01",
+      "input": "P1 播放100、赞5、评3、分享2；P2 无快照",
+      "expected": "累计100，覆盖1/2，互动率10%",
+      "payload": {
+        "posts": [
+          {
+            "views": 100,
+            "likes": 5,
+            "comments": 3,
+            "shares": 2
+          },
+          null
+        ]
+      }
+    },
+    {
+      "id": "D02",
+      "input": "同帖先100后160，重放第二次采集响应",
+      "expected": "按截止时间分别100和160，始终只计1帖",
+      "payload": {
+        "rounds": [
+          "snapshot-1",
+          "snapshot-2",
+          "snapshot-2"
+        ],
+        "views": [
+          100,
+          160,
+          160
+        ]
+      }
+    },
+    {
+      "id": "D03",
+      "input": "A 周日 23:59 计划，周一 00:03 发布（当地）",
+      "expected": "执行归周日；内容归周一",
+      "payload": {
+        "planned": "2026-11-29T23:59:00-05:00",
+        "published": "2026-11-30T00:03:00-05:00"
+      }
+    },
+    {
+      "id": "D04",
+      "input": "在 QA-MATRIX 按 C102 V2 和 TikTok 账号 B 筛选已发布明细并导出",
+      "expected": "只导出 T2 对应的视频，排除账号 A 的 T3",
+      "payload": {
+        "project": "QA-MATRIX",
+        "filter": {
+          "account": "B",
+          "content": "C102",
+          "version": 2,
+          "status": "published"
+        },
+        "expected_tasks": [
+          "T2"
+        ],
+        "expected_video_ids": [
+          "9000000000000000002"
+        ]
+      }
+    },
+    {
+      "id": "I01",
+      "input": "账号授权缺少自有账号发布或读取权限",
+      "expected": "标明缺失能力；禁止真实排期；历史快照仍可见",
+      "payload": {
+        "granted": [
+          "read"
+        ],
+        "required": [
+          "publish",
+          "read"
+        ]
+      }
+    },
+    {
+      "id": "I02",
+      "input": "凭证撤销；刷新失败",
+      "expected": "停止该账号采集并提示重新授权，保留最后成功时间",
+      "payload": {
+        "token_result": "revoked",
+        "refresh_result": "denied"
+      }
+    },
+    {
+      "id": "I03",
+      "input": "列表分页两页，第二页再次带回上一页的帖子",
+      "expected": "按授权账号与视频 ID 去重，游标仅在落库后推进",
+      "payload": {
+        "pages": [
+          [
+            "P1",
+            "P2"
+          ],
+          [
+            "P2",
+            "P3"
+          ]
+        ],
+        "cursors": [
+          null,
+          "C2"
+        ]
+      }
+    },
+    {
+      "id": "I04",
+      "input": "连续两次请求返回 429，第三次恢复",
+      "expected": "按服务端提示或退避重试；同一采集轮次快照只写一份",
+      "payload": {
+        "statuses": [
+          429,
+          429,
+          200
+        ],
+        "run_ids": [
+          "sync1",
+          "sync1",
+          "sync1"
+        ]
+      }
+    },
+    {
+      "id": "I05",
+      "input": "同一账号同日两条同标题视频，没有原尝试的受理号",
+      "expected": "保持待核实；禁止按文案或时间自动绑定",
+      "payload": {
+        "receipt": null,
+        "candidates": [
+          "T1",
+          "T3"
+        ],
+        "caption": "same"
+      }
+    },
+    {
+      "id": "I06",
+      "input": "帖子在私密状态或暂不可见；上轮有快照",
+      "expected": "标识暂不可核验，保留旧数据及采集时间",
+      "payload": {
+        "visibility": [
+          "public",
+          "unavailable"
+        ],
+        "last_observed_views": 100
+      }
+    },
+    {
+      "id": "I07",
+      "input": "已发布帖观察值为全零；另一个帖缺分享字段",
+      "expected": "零是有效值；缺字段记空，互动率显示覆盖数",
+      "payload": {
+        "snapshots": [
+          {
+            "views": 0,
+            "likes": 0,
+            "comments": 0,
+            "shares": 0
+          },
+          {
+            "views": 40,
+            "likes": 3,
+            "comments": 0,
+            "shares": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "I08",
+      "input": "模拟视频 ID 输入真实采集配置",
+      "expected": "阻止合并数据集；模拟结果不能签收真实 E2E",
+      "payload": {
+        "input_environment": "synthetic",
+        "target_environment": "live"
+      }
+    },
+    {
+      "id": "I09",
+      "input": "同一账号、同一标题、同一分钟完成两笔发布；回执以相反顺序返回",
+      "expected": "各自按受理号绑定到对应任务和内容版本",
+      "payload": {
+        "tasks": [
+          "T4",
+          "T5"
+        ],
+        "accounts": [
+          "A",
+          "A"
+        ],
+        "captions": [
+          "same",
+          "same"
+        ],
+        "accepted": [
+          "q4",
+          "q5"
+        ],
+        "finals": [
+          [
+            "q5",
+            "P5"
+          ],
+          [
+            "q4",
+            "P4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "O01",
+      "input": "A 连续两天都按 10:00 排期。把第一天的新品改到同日 15:00。",
+      "expected": "只改所选任务，第二天任务和账号默认时间仍是 10:00。目标时间冲突时保留原占位。",
+      "payload": {
+        "account": "A",
+        "slot": "10:00",
+        "selected": "T1",
+        "new_time": "15:00",
+        "unselected": "T3",
+        "cap": 1
+      }
+    },
+    {
+      "id": "O02",
+      "input": "同一项目的 A、B 两个账号各有前后两周的首日播放样本。C 缺少前期样本。",
+      "expected": "按单帖首日播放中位数的增量排序，A +60、B +10，C 显示样本不足。",
+      "payload": {
+        "windows": {
+          "A": [
+            [
+              80,
+              120
+            ],
+            [
+              140,
+              180
+            ]
+          ],
+          "B": [
+            [
+              40,
+              60
+            ],
+            [
+              50,
+              70
+            ]
+          ],
+          "C": [
+            [],
+            [
+              90
+            ]
+          ]
+        },
+        "expected_delta": {
+          "A": 60,
+          "B": 10,
+          "C": null
+        }
+      }
+    },
+    {
+      "id": "O03",
+      "input": "连续低播的测试参数为最近三条已满观察期的帖子，每条首日播放低于 100。",
+      "expected": "A 命中，B 未命中，C 数据不足；缺失样本禁止跳过后拼接。",
+      "payload": {
+        "threshold": 100,
+        "n": 3,
+        "accounts": {
+          "A": [
+            40,
+            70,
+            99
+          ],
+          "B": [
+            40,
+            100,
+            99
+          ],
+          "C": [
+            40,
+            null,
+            75
+          ]
+        }
+      }
+    },
+    {
+      "id": "O04",
+      "input": "A 有两条教程和一条开箱；B 也有教程。只有评论数据，询盘和订单尚未接入。",
+      "expected": "选择 A 时，教程为两帖、首日播放中位数 150、评论合计 5，开箱为一帖、播放 80、评论 1。可下钻到对应原帖。询盘与订单显示未接入。",
+      "payload": {
+        "rows": [
+          [
+            "A",
+            "P11",
+            "教程",
+            100,
+            2
+          ],
+          [
+            "A",
+            "P12",
+            "教程",
+            200,
+            3
+          ],
+          [
+            "A",
+            "P13",
+            "开箱",
+            80,
+            1
+          ],
+          [
+            "B",
+            "P14",
+            "教程",
+            600,
+            12
+          ]
+        ],
+        "attribution_sources": {
+          "inquiries": null,
+          "orders": null
+        }
+      }
+    }
+  ],
+  "attempts": [
+    {
+      "id": "X1",
+      "task": "T1",
+      "account": "A",
+      "receipt": "sim-receipt-A"
+    },
+    {
+      "id": "X2",
+      "task": "T2",
+      "account": "B",
+      "receipt": "sim-receipt-B"
+    }
+  ],
+  "synthetic_stream": [
+    {
+      "op": "accepted",
+      "receipt": "sim-receipt-A",
+      "account": "A"
+    },
+    {
+      "op": "accepted",
+      "receipt": "sim-receipt-B",
+      "account": "B"
+    },
+    {
+      "op": "completed",
+      "receipt": "sim-receipt-B",
+      "account": "B",
+      "video_id": "9000000000000000002"
+    },
+    {
+      "op": "completed",
+      "receipt": "sim-receipt-A",
+      "account": "A",
+      "video_id": "9000000000000000001"
+    },
+    {
+      "op": "completed",
+      "receipt": "sim-receipt-A",
+      "account": "A",
+      "video_id": "9000000000000000001"
+    },
+    {
+      "op": "accepted",
+      "receipt": "sim-receipt-A",
+      "account": "A"
+    }
+  ]
+}

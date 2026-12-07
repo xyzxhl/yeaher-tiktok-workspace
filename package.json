@@ -1,0 +1,15 @@
+{
+  "name": "yeaher-operations-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node workbench/server.mjs",
+    "dev": "node workbench/server.mjs",
+    "test": "node --test testing/*.test.mjs",
+    "release:pack": "node scripts/build-release.mjs"
+  }
+}

@@ -28,6 +28,7 @@ test('Mac 正式包、访达入口、后台复用及钥匙串跨进程读写',
     await access(join(stdout.trim(),'Contents/MacOS/applet'));
     const launch=()=>run(process.execPath,['workbench/desktop.mjs'],opts);
     await launch();await launch();
+    await run('/usr/bin/open',['-n','-W',stdout.trim()],opts);
     const pids=()=>readFile(pidfile,'utf8').then(v=>v.trim().split(/\s+/).map(Number));
     assert.equal((await pids()).length,1);
     const origin='http://127.0.0.1:'+port;

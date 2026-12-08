@@ -1,20 +1,30 @@
 # Yeaher TikTok 运营工作台
 
-一个人在自己的 Windows 电脑上管理 TikTok 个人号。运营同事安装正式版，开发和日常测试从源码启动。
+一个人在自己的 Mac 或 Windows 电脑上管理 TikTok 个人号。两种系统共用一个正式 ZIP。开发和日常演练从源码启动。
 
 | 使用方式 | 获取方式 | 默认本机地址 | 数据目录 |
 | --- | --- | --- | --- |
-| 同事运营 | 仓库 Releases 中对应版本的 `Yeaher-Workspace-vX.Y.Z.zip` 附件 | `http://127.0.0.1:3000/` | `%LOCALAPPDATA%\Yeaher\data` |
+| Mac 运营 | 对应 Release 的 `Yeaher-Workspace-vX.Y.Z.zip` | `http://127.0.0.1:3000/` | `~/Library/Application Support/Yeaher/data` |
+| Windows 运营 | 同一正式 ZIP | `http://127.0.0.1:3000/` | `%LOCALAPPDATA%\Yeaher\data` |
 | 开发、演练 | Git 检出或 GitHub 自动生成的 Source code 压缩包 | `http://127.0.0.1:3100/` | 源码目录下的 `local-data-dev\` |
 
-### 同事首次安装
+### Mac 首次安装
+
+1. 在当前 macOS 用户下准备 Node.js 24 或更高受支持版本和 Google Chrome。Apple Silicon 和 Intel 机器分别安装对应架构的 Node.js。Chrome 安装到「应用程序」或用户的「应用程序」目录。正式包无需 Git、Homebrew、Xcode 或 npm 依赖。
+2. 从对应 GitHub Release 下载正式 ZIP 和同名的 `.zip.sha256`。在下载目录运行 `shasum -a 256 Yeaher-Workspace-vX.Y.Z.zip`（替换实际版本号），与校验文件第一列比对。将 ZIP 解压到自己可写、准备长期保留的独立版本目录，例如 `~/Applications/Yeaher-vX.Y.Z/`。
+3. 在含有 `package.json` 的解压目录执行一次 `node workbench/install-mac.mjs`。它使用 macOS 自带工具生成「Yeaher 工作台.app」。在访达双击它，或将它的替身放到桌面。默认浏览器打开 `http://127.0.0.1:3000/`；检查页脚「正式版」和版本号。只想启动后台时可运行 `node workbench/desktop.mjs`，完成后可以关闭终端。
+4. 由运营本人在「真实运营 → 应用设置」手动填写 TikTok 应用密钥和素材托管连接密钥，然后在「TikTok 账号」授权。请保持当前用户的登录钥匙串可用。关闭网页后，后台会继续排期和采集，电脑需要保持清醒和联网。重新开机或注销后，再双击一次工作台。
+
+Mac 升级时避开正在提交的任务。用 `lsof -nP -iTCP:3000 -sTCP:LISTEN` 找到服务 PID，用 `ps -p PID -o command=` 核对安装目录及 `workbench/server.mjs` 后再退出该进程。备份整个数据目录，在新版目录重新生成启动入口。换电脑或系统用户时，重新填写密钥并授权 TikTok 账号。
+
+### Windows 首次安装
 
 1. 在 Windows 上检查 `node --version`。缺少 Node.js 时从 [Node.js 官网](https://nodejs.org/) 安装 24 或更高受支持版本，重新打开 PowerShell。默认的独立授权窗口使用 Chrome。正式包直接解压运行，无须 Git、npm 依赖或 Cloudflare CLI。
 2. 从同一条正式 Release 下载 ZIP 和同名的 `.zip.sha256`。在 PowerShell 中运行 `Get-FileHash .\Yeaher-Workspace-vX.Y.Z.zip -Algorithm SHA256`（替换实际版本号），将结果与校验文件第一列逐字比对。解压到独立版本目录，双击 `Start-Yeaher.wsf`。服务在后台启动，默认浏览器会打开[正式工作台](http://127.0.0.1:3000/)，页脚显示「正式版」及版本号。TikTok 已获批的本机授权回调使用这个地址和端口。
 3. 由运营本人通过私密渠道向维护者领取 **TikTok 应用密钥** 和 **素材托管连接密钥**，亲自在「真实运营 → 应用设置」填写。第二项对应素材网关的连接凭据，运营无需登录 Cloudflare 后台。把安装说明交给协助安装的 agent 即可，密钥仅输入本机工作台。
 4. 到「TikTok 账号」授权自己的账号。到点发布、自动采集和 R2 清理都需要这台电脑清醒、联网，且服务进程在运行。可以关闭网页。
 
-### 日常启动与停止
+### Windows 日常启动与停止
 
 双击 `Start-Yeaher.wsf` 后，工作台只保留一个后台 Node.js 服务，无需保持终端窗口打开。关闭浏览器后，排期和采集继续运行。再双击会复用同版本、同一数据目录的服务。电脑重启或退出 Windows 登录后，下次使用时重新双击即可。
 
@@ -28,7 +38,7 @@
 
 ### 更新与旧版数据
 
-运营同事按 Release 说明选择升级。停止正在运行的旧服务，备份整个数据目录，解压新版到新的程序目录，再由同一 Windows 用户启动。正式版的数据目录独立于程序，首次打开可核对账号、下一条排期和最近一条回执。避免同时启动两个指向同一份运营数据的调度进程。
+运营同事按 Release 说明选择升级。停止正在运行的旧服务，备份整个数据目录，解压新版到新的程序目录，再由同一系统用户启动。正式版的数据目录独立于程序，首次打开可核对账号、下一条排期和最近一条回执。避免同时启动两个指向同一份运营数据的调度进程。
 
 早期版本把运营数据放在项目的 `local-data\`。升级前先停止旧服务并备份；可以在启动新版的 PowerShell 中设置 `$env:YEAHER_DATA_DIR = '旧数据目录的绝对路径'`，以后每次启动沿用，也可以一次性将**整个**旧数据目录复制到空的 `%LOCALAPPDATA%\Yeaher\data`。目录包含 SQLite、媒体文件及加密授权，切换 Windows 用户或电脑后需要重新配置密钥、授权账号。如果需要回退，先停机，将程序与匹配的备份一起恢复。对于备份后已向 TikTok 提交过的任务，先根据回执核实，再恢复调度。
 
@@ -51,9 +61,9 @@
 「任务管理」支持列表和月历，两种视图沿用同一组搜索和状态筛选。月历按本机时区和计划发布时间显示，周一为每周首日。点击右上角的月份切换年月，点击日历中的任务查看详情。
 
 - 正式版的真实和演练空间分别使用该数据目录中的 `live.sqlite` 和 `demo.sqlite`，开发版只创建自己的 `demo.sqlite`。上传完成后，本机副本按内容指纹保存到 `media/`，此后移动原文件不影响排期。
-- 应用密钥和账号令牌由 Windows 当前用户的 DPAPI 加密。程序支持 `TIKTOK_APP_SECRET` 作为启动时提供的密钥。令牌续期依赖发起授权的同一 Windows 用户。
+- 应用密钥和账号令牌在 Windows 由当前用户的 DPAPI 加密，在 Mac 由登录钥匙串中的密钥加密。程序支持 `TIKTOK_APP_SECRET` 作为启动时提供的密钥。令牌续期依赖发起授权的同一系统用户。
 - R2 使用所有者名下的私有 Standard 桶。现有 Pages 站通过 `cloudflare/media-pages/_worker.js` 读取桶，保留站点原有静态文件及 TikTok 验证文件。新素材地址位于已验证的 `https://yeaher-tiktok-test-media.pages.dev/test-assets/r2/`。本地预览始终可以读取原片。
-- 配置时给现有 Pages 生产环境绑定 R2，绑定名为 `MEDIA`。创建随机连接密钥（至少 32 个字符），在 Pages 的加密变量 `MEDIA_UPLOAD_TOKEN` 和本机「应用设置 → 配置托管连接」填写同一值。工作台使用 Windows DPAPI 保存此值，也支持在服务端启动环境提供 `YEAHER_MEDIA_UPLOAD_TOKEN`。部署 Pages 时使用完整站点静态文件并加入上述 Worker。桶无需启用公共访问。
+- 配置时给现有 Pages 生产环境绑定 R2，绑定名为 `MEDIA`。创建随机连接密钥（至少 32 个字符），在 Pages 的加密变量 `MEDIA_UPLOAD_TOKEN` 和本机「应用设置 → 配置托管连接」填写同一值。工作台按当前系统的凭据保护方式保存此值，也支持在服务端启动环境提供 `YEAHER_MEDIA_UPLOAD_TOKEN`。部署 Pages 时使用完整站点静态文件并加入上述 Worker。桶无需启用公共访问。
 - 工作台后台为同时暂存的文件预留最多 4 GB。最近 31 个 UTC 自然日共可预留 4 GB 新上传量、50,000 次托管操作，清理另留 5,000 次操作。上传前写入本机数据库，失败的尝试也占预留额度，已校验且仍在桶内的同一视频可复用。超过上限时，任务回执显示原因并自动重试。TikTok 下载链接签名有效期为 48 小时。其他程序和持有有效链接的外部下载产生的用量由 Cloudflare 独立计量。
 - 选择视频和提前排期时，视频只保存在本机。任务到点才以 8 MiB 分片上传私有 R2，单片视频最大 256 MiB。TikTok 下载、处理或发布结果待核实时保留云端副本。同一文件的最后一个使用中任务结束后，后台约每分钟分批清理，删除失败约 5 分钟后重试，停机期间等下次启动再处理。48 小时是下载链接的有效期，回执未决时文件可能保留更久。较晚排期可从本机副本重新上传。历史视频和数据复盘通过帖子 ID 读取指标，不占用视频暂存空间。
 - 履约链路依次使用 Accounts API 的 `/business/video/publish/`、`/business/publish/status/` 和 `/business/video/list/`。演练空间在独立数据库使用模拟渠道。

@@ -5,7 +5,7 @@ import {execFileSync,spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {mkdir,mkdtemp,readdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:net';
-import {tmpdir} from 'node:os';
+import {homedir,tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {buildRelease} from '../scripts/build-release.mjs';
@@ -43,7 +43,7 @@ test('发行白名单、版本校验、开发与正式进程和数据隔离',asy
     assert.throws(()=>buildRelease(repo,'v99.99.99'),/不一致/);
     const env={LOCALAPPDATA:dir};
     const target=runtime(release,env).root;
-    assert.equal(target,join(dir,'Yeaher','data'));assert.equal(runtime(release,env).port,3000);
+    assert.equal(target,join(process.platform==='darwin'?join(homedir(),'Library','Application Support'):dir,'Yeaher','data'));assert.equal(runtime(release,env).port,3000);
     assert.equal(runtime(repo,{...env,PORT:'3000',YEAHER_DATA_DIR:target}).port,3100);
     const mixed=join(repo,'workbench','RELEASE');
     await writeFile(mixed,'v'+version);
@@ -53,8 +53,9 @@ test('发行白名单、版本校验、开发与正式进程和数据隔离',asy
     await mkdir(join(release,'local-data'));await writeFile(join(release,'local-data','live.sqlite'),'old');
     assert.throws(()=>runtime(release,env),/旧版运营数据/);
     await t.test('实际启动两种发行形态',async st=>{
-      const runtimeEnv={...env,YEAHER_DATA_DIR:target},dev=await start(st,repo,runtimeEnv);
-      assert.equal(existsSync(target),false);
+      const isolated=join(dir,'private-runtime');
+      const runtimeEnv={...env,YEAHER_DATA_DIR:isolated},dev=await start(st,repo,runtimeEnv);
+      assert.equal(existsSync(isolated),false);
       const demo=await (await fetch(dev+'/api/demo/state')).json();
       assert.equal(demo.channel,'development');assert.ok(demo.accounts.length);
       assert.match(await (await fetch(dev+'/?mode=live')).text(),/data-channel="development"/);
@@ -66,7 +67,7 @@ test('发行白名单、版本校验、开发与正式进程和数据隔离',asy
       const stable=await start(st,release,runtimeEnv),s=await (await fetch(stable+'/api/live/state')).json();
       assert.equal(s.channel,'stable');assert.equal(s.version,version);assert.equal(s.accounts.length,0);
       assert.equal(s.configured,false);assert.equal(s.mediaConfigured,false);
-      assert.ok(existsSync(join(target,'live.sqlite')));
+      assert.ok(existsSync(join(isolated,'live.sqlite')));
       assert.equal((await fetch(stable+'/demo-media.mp4')).status,200);
     });
   }finally{await rm(dir,{force:true,recursive:true})}

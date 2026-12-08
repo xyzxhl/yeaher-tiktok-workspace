@@ -5,7 +5,7 @@ import {join, resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 // New runtime files must be explicitly added and exercised from the extracted ZIP.
-const modules=['accounts-api','account-link','demo','desktop','engine','history','login-window','r2-media',
+const modules=['accounts-api','account-link','demo','desktop','engine','history','login-window','mac-vault','install-mac','r2-media',
   'r2-quota','report','runtime','schedule','server','store','vault'];
 const assets=['app.js','callback.html','callback.js','common.js','forms.js','index.html','publish.js','style.css'];
 const files=['README.md','Start-Yeaher.wsf','package.json','testing/tiktok-black-upload-test.mp4',

@@ -149,7 +149,7 @@ export async function action(act,id,el){
   else if(act==='mediaGrant')modal('连接 R2 素材托管','<form data-form="mediaGrant"><p class="hint">由所有者配置 Pages 素材服务的连接密钥。</p>'+field('素材托管连接密钥',input('grant','','type="password" required minlength="32" autocomplete="new-password"'))+footer('保存连接密钥')+'</form>');
   else if(act==='appSecret'){
     if(ui.mode!=='live')return true;
-    modal(ui.s.configured?'更换应用密钥':'配置应用密钥','<form data-form="secret"><p class="hint">Yeaher Operations Workspace 的密钥由当前 Windows 用户加密保存。</p>'+field('应用密钥',input('secret','','type="password" required autocomplete="new-password"'))+footer('保存密钥')+'</form>');
+    modal(ui.s.configured?'更换应用密钥':'配置应用密钥','<form data-form="secret"><p class="hint">应用密钥受当前操作系统用户的凭据保护。</p>'+field('应用密钥',input('secret','','type="password" required autocomplete="new-password"'))+footer('保存密钥')+'</form>');
   }
   else if(act==='connect'){
     if(development){modal('演练账号','<p>开发版使用预置的模拟账号。真实账号授权请使用正式发行包。</p>');return true}

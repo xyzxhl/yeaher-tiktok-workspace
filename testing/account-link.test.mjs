@@ -12,7 +12,8 @@ import {historyImporter,queueHistory,savedHistory} from '../workbench/history.mj
 test('默认登录只启动 Chrome 无痕；两次登录各有自己的临时配置', async t => {
   const root = await mkdtemp(join(tmpdir(), 'yeaher-browser-install-'));
   t.after(() => rm(root, {recursive: true, force: true}));
-  const chrome = join(root, 'Google', 'Chrome', 'Application', 'chrome.exe');
+  const chrome = process.platform==='darwin'?join(root,'Google Chrome.app','Contents','MacOS','Google Chrome'):
+    join(root,'Google','Chrome','Application','chrome.exe');
   const edge = join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe');
   const url = 'https://www.tiktok.com/v2/auth/authorize?state=synthetic';
   const profiles = new Set();

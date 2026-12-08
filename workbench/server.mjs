@@ -18,6 +18,7 @@ import {hostedUrl,maxVideoBytes,r2Media} from './r2-media.mjs';
 import {runtime} from './runtime.mjs';
 
 const here=fileURLToPath(new URL('.',import.meta.url));
+if(process.platform==='darwin')process.umask(0o077);
 const {channel,version,stable,port,root,identity}=runtime(resolve(here,'..'));
 const host='127.0.0.1:'+port,origin='http://'+host;
 // Reserve the port before touching the databases or recovering in-flight tasks.

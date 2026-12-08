@@ -1,4 +1,5 @@
 import {spawn} from 'node:child_process';
+import {macSeal,macUnseal} from './mac-vault.mjs';
 const dpapi = (action, value) => new Promise((resolve,reject)=>{
   if(process.platform!=='win32') return reject(new Error('真实账号凭据需要 Windows 当前用户的凭据保护服务'));
   const operation=action==='seal'?'Protect':'Unprotect';
@@ -9,6 +10,12 @@ const dpapi = (action, value) => new Promise((resolve,reject)=>{
   child.on('close',code=>code===0?resolve(output):reject(new Error('当前 Windows 用户无法访问凭据')));
   child.stdin.on('error',()=>{});child.stdin.end(value);
 });
-export async function seal(value){return dpapi('seal',Buffer.from(JSON.stringify(value)).toString('base64'))}
-export async function unseal(value){return JSON.parse(Buffer.from(await dpapi('open',value),'base64').toString('utf8'))}
+export async function seal(value){
+  if(process.platform==='darwin')return macSeal(value);
+  return dpapi('seal',Buffer.from(JSON.stringify(value)).toString('base64'));
+}
+export async function unseal(value){
+  if(process.platform==='darwin')return macUnseal(value);
+  return JSON.parse(Buffer.from(await dpapi('open',value),'base64').toString('utf8'));
+}
 

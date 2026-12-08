@@ -1,17 +1,19 @@
 import {spawn} from 'node:child_process';
 import {access,mkdtemp,rm} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
+import {homedir,tmpdir} from 'node:os';
 import {join,dirname,resolve,basename} from 'node:path';
 
 const chromeRoots = () => [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA];
 
 // Chrome shares cookies across incognito windows in one profile. Give each login its own profile.
-export async function openLoginWindow(url, {installRoots = chromeRoots(), launch = spawn} = {}) {
+export async function openLoginWindow(url, {platform=process.platform,
+  installRoots=platform==='darwin'?['/Applications',join(homedir(),'Applications')]:chromeRoots(), launch = spawn} = {}) {
   const destination=new URL(url);
   if(destination.origin!=='https://www.tiktok.com'||destination.pathname!=='/v2/auth/authorize')throw Error('授权地址无效');
   let chrome;
   for (const root of installRoots.filter(Boolean)) {
-    const candidate = join(root, 'Google', 'Chrome', 'Application', 'chrome.exe');
+    const candidate = platform==='darwin'?join(root,'Google Chrome.app','Contents','MacOS','Google Chrome'):
+      join(root,'Google','Chrome','Application','chrome.exe');
     try { await access(candidate); } catch { continue; }
     chrome = candidate;
     break;

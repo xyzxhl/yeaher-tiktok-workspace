@@ -18,7 +18,9 @@ export function runtime(project, env=process.env){
   const port=Number(stable?(env.PORT||3000):(env.YEAHER_DEV_PORT||3100));
   if(!Number.isInteger(port)||port<1||port>65535||(!stable&&port===3000))throw Error('端口无效，开发版须使用独立于 3000 的端口');
   const devRoot=join(project,'local-data-dev');
-  const stableRoot=join(env.LOCALAPPDATA||join(homedir(),'.local','share'),'Yeaher','data');
+  const userData=process.platform==='darwin'?join(homedir(),'Library','Application Support'):
+    env.LOCALAPPDATA||join(homedir(),'.local','share');
+  const stableRoot=join(userData,'Yeaher','data');
   if(stable&&!env.YEAHER_DATA_DIR&&existsSync(join(project,'local-data','live.sqlite'))){
     throw Error('发现旧版运营数据。请将 YEAHER_DATA_DIR 指向原 local-data 目录再启动，或先停机备份并迁移数据。');
   }

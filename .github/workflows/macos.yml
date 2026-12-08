@@ -1,0 +1,38 @@
+name: macOS workbench
+on:
+  push:
+    branches: [main, codex/macos-support]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test with a disposable user keychain
+        shell: bash
+        run: |
+          set -eu
+          kc="$RUNNER_TEMP/yeaher-qa.keychain-db"
+          pass="$(openssl rand -hex 24)"
+          old="$(security default-keychain -d user | tr -d ' "')"
+          trap 'security default-keychain -d user -s "$old"; security delete-keychain "$kc"' EXIT
+          security create-keychain -p "$pass" "$kc"
+          security unlock-keychain -p "$pass" "$kc"
+          security list-keychains -d user -s "$kc" "$old"
+          security default-keychain -d user -s "$kc"
+          YEAHER_MAC_VAULT_QA=1 node --test testing/*.test.mjs
+      - name: Exercise scheduling and receipts in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/yeaher-browser" --no-audit --no-fund playwright@1.56.1
+          PLAYWRIGHT_PATH="$RUNNER_TEMP/yeaher-browser/node_modules/playwright" BROWSER_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node testing/workbench-browser.mjs
